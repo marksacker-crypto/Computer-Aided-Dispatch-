@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VCFD CAD iPhone</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VCFD CAD">
+<meta name="theme-color" content="#000000">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #000;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+header {
+    background: #111;
+    border-bottom: 2px solid #333;
+    padding: 12px 16px;
+}
+
+#title {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+#subHeader {
+    margin-top: 6px;
+    color: #aaa;
+    font-size: 14px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+#main {
+    display: flex;
+    height: calc(100vh - 76px);
+}
+
+#leftPanel {
+    width: 42%;
+    min-width: 430px;
+    background: #050505;
+    border-right: 2px solid #333;
+    overflow-y: auto;
+}
+
+#rightPanel {
+    width: 58%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+#ravBanner {
+    background: #101826;
+    border-bottom: 2px solid #333;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#ravBanner label {
+    color: #ffd700;
+    font-weight: bold;
+}
+
+#incidentInput {
+    background: #000;
+    color: #fff;
+    border: 1px solid #666;
+    padding: 8px 10px;
+    font-size: 15px;
+    width: 165px;
+}
+
+#attachButton,
+#clearButton,
+.statusButton {
+    border: 1px solid #888;
+    padding: 8px 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#attachButton {
+    background: #002b5c;
+    color: #ffd700;
+    border-color: #ffd700;
+}
+
+#clearButton {
+    background: #222;
+    color: #ddd;
+}
+
+.statusButton {
+    opacity: .75;
+}
+
+.statusButton.active {
+    outline: 3px solid #fff;
+    opacity: 1;
+}
+
+#enrouteButton {
+    background: #ffd700;
+    color: #000;
+    border-color: #fff2a6;
+}
+
+#onsceneButton {
+    background: #b00000;
+    color: #fff;
+    border-color: #ff7777;
+}
+
+#availableButton {
+    background: #6b2fb8;
+    color: #fff;
+    border-color: #c7a4ff;
+}
+
+#ravMessage {
+    color: #aaa;
+    font-size: 14px;
+}
+
+#map {
+    width: 100%;
+    flex: 1;
+}
+
+.callCard {
+    padding: 12px 14px;
+    border-bottom: 1px solid #222;
+}
+
+.callCard:nth-child(even) {
+    background: #080808;
+}
+
+.callCard:hover {
+    background: #141414;
+}
+
+.callCard.ravAttachedCard {
+    border-left: 6px solid #ffd700;
+}
+
+.incidentLine {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+}
+
+.incidentNumber {
+    font-size: 19px;
+    font-weight: bold;
+}
+
+.responseTime {
+    color: #aaa;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.addressLink {
+    display: inline-block;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 6px;
+    text-decoration: underline;
+    text-decoration-color: #555;
+}
+
+.addressLink:hover {
+    color: #8fd3ff;
+}
+
+.city {
+    color: #bbb;
+    margin-top: 2px;
+}
+
+.incidentType {
+    color: #69c9ff;
+    font-weight: bold;
+    margin-top: 6px;
+}
+
+.statusEnroute {
+    color: #ffd700;
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+.statusScene {
+    color: #ff4040;
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+.statusOther {
+    color: #ccc;
+    margin-top: 4px;
+}
+
+.units {
+    color: #9cff9c;
+    margin-top: 4px;
+}
+
+.unitBadge {
+    display: inline-block;
+    margin: 2px 4px 2px 0;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #1f1f1f;
+    border: 1px solid #444;
+    color: #9cff9c;
+    font-weight: bold;
+}
+
+.ravUnitInline {
+    display: inline-block;
+    margin: 2px 4px 2px 0;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+.ravUnit {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 10px;
+    font-weight: bold;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+}
+
+.ravDispatched {
+    background: #002b5c;
+    color: #ffd700;
+    border: 1px solid #ffd700;
+}
+
+.ravEnroute {
+    background: #ffd700;
+    color: #000;
+    border: 1px solid #fff2a6;
+}
+
+.ravOnscene {
+    background: #b00000;
+    color: #fff;
+    border: 1px solid #ff7777;
+}
+
+.ravAvailable {
+    background: #6b2fb8;
+    color: #fff;
+    border: 1px solid #c7a4ff;
+}
+
+.newCall {
+    animation: flashNew 1s ease-in-out 6;
+}
+
+@keyframes flashNew {
+    50% { background: #5c0000; }
+}
+
+#errorBox {
+    display: none;
+    background: #4b0000;
+    color: #fff;
+    padding: 10px 14px;
+    border-bottom: 2px solid #ff4040;
+    font-weight: bold;
+}
+
+.flagIcon {
+    font-size: 28px;
+    line-height: 28px;
+    text-shadow: 0 0 3px #000;
+}
+
+.leaflet-popup-content {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+}
+
+.mapLink {
+    color: #0057cc;
+    font-weight: bold;
+}
+
+@media (max-width: 900px) {
+    #main {
+        flex-direction: column;
+        height: auto;
+    }
+
+    #leftPanel {
+        width: 100%;
+        min-width: 0;
+        height: 55vh;
+        border-right: none;
+        border-bottom: 2px solid #333;
+    }
+
+    #rightPanel {
+        width: 100%;
+        height: 45vh;
+    }
+
+    #map {
+        min-height: 300px;
+    }
+}
+
+/* =========================
+   iPhone / mobile version
+========================= */
+
+#mobileMapToggle {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    body {
+        overflow: hidden;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    header {
+        padding: calc(10px + env(safe-area-inset-top)) 10px 8px 10px;
+    }
+
+    #title {
+        font-size: 20px;
+    }
+
+    #subHeader {
+        font-size: 12px;
+        gap: 10px;
+    }
+
+    #main {
+        display: block;
+        height: calc(100vh - 78px - env(safe-area-inset-top));
+    }
+
+    #leftPanel {
+        width: 100%;
+        min-width: 0;
+        height: calc(100vh - 214px - env(safe-area-inset-top));
+        border-right: none;
+        border-bottom: 2px solid #333;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #rightPanel {
+        width: 100%;
+        height: 136px;
+        display: block;
+    }
+
+    #ravBanner {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        padding: 8px;
+        gap: 6px;
+    }
+
+    #ravBanner label {
+        width: 100%;
+        font-size: 14px;
+    }
+
+    #incidentInput {
+        width: 132px;
+        min-height: 42px;
+        font-size: 16px;
+        border-radius: 6px;
+    }
+
+    #attachButton,
+    #clearButton,
+    .statusButton {
+        min-height: 42px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+
+    #ravMessage {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    #mobileMapToggle {
+        display: block;
+        width: 100%;
+        background: #1f1f1f;
+        color: white;
+        border: 1px solid #555;
+        min-height: 42px;
+        font-weight: bold;
+        font-size: 15px;
+        margin-top: 4px;
+    }
+
+    #map {
+        display: none;
+        width: 100%;
+        height: 42vh;
+        min-height: 280px;
+    }
+
+    body.mapOpen #leftPanel {
+        height: 38vh;
+    }
+
+    body.mapOpen #rightPanel {
+        height: 62vh;
+    }
+
+    body.mapOpen #map {
+        display: block;
+    }
+
+    .callCard {
+        padding: 14px 12px;
+    }
+
+    .incidentNumber {
+        font-size: 18px;
+    }
+
+    .responseTime {
+        font-size: 12px;
+    }
+
+    .addressLink {
+        font-size: 17px;
+        min-height: 34px;
+        padding-top: 4px;
+    }
+
+    .incidentType,
+    .statusEnroute,
+    .statusScene,
+    .statusOther,
+    .units,
+    .city {
+        font-size: 15px;
+    }
+
+    .unitBadge,
+    .ravUnitInline,
+    .ravUnit {
+        padding: 6px 8px;
+        margin: 3px 3px 3px 0;
+        font-size: 14px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <div id="title">VCFD Live CAD - iPhone</div>
+    <div id="subHeader">
+        <span id="callCount">Calls: 0</span>
+        <span id="lastUpdate">Connecting...</span>
+        <span>Auto Refresh: 15 seconds</span>
+        <span>Click address for driving directions</span>
+    </div>
+</header>
+
+<div id="errorBox"></div>
+
+<div id="main">
+    <div id="leftPanel"></div>
+
+    <div id="rightPanel">
+        <div id="ravBanner">
+            <label for="incidentInput">Attach RAV1 to Incident:</label>
+            <input id="incidentInput" type="text" placeholder="26-0053843">
+            <button id="attachButton" type="button">Attach</button>
+            <button id="clearButton" type="button">Clear RAV1</button>
+
+            <button id="enrouteButton" class="statusButton" type="button" data-status="enroute">Enroute</button>
+            <button id="onsceneButton" class="statusButton" type="button" data-status="onscene">Onscene</button>
+            <button id="availableButton" class="statusButton" type="button" data-status="available">Available</button>
+
+            <span id="ravMessage">RAV1 starts in dispatch status.</span>
+        </div>
+
+        <button id="mobileMapToggle" type="button">Show / Hide Map</button>
+        <div id="map"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const API = "https://firefeeds.venturacounty.gov/api/incidents";
+const REFRESH_MS = 15000;
+const INCIDENT_STORAGE_KEY = "vcfd_rav1_attached_incident";
+const STATUS_STORAGE_KEY = "vcfd_rav1_status";
+
+const knownCalls = new Set();
+let firstLoad = true;
+let currentCalls = [];
+
+let ravIncidentNumber = localStorage.getItem(INCIDENT_STORAGE_KEY) || "";
+let ravStatus = localStorage.getItem(STATUS_STORAGE_KEY) || "dispatched";
+
+const map = L.map("map").setView([34.28, -119.20], 10);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors"
+}).addTo(map);
+
+const markersLayer = L.layerGroup().addTo(map);
+
+const redFlagIcon = L.divIcon({
+    html: "<div class='flagIcon'>🚩</div>",
+    className: "",
+    iconSize: [28, 28],
+    iconAnchor: [8, 25],
+    popupAnchor: [6, -25]
+});
+
+function updateRavMessage(message) {
+    document.getElementById("ravMessage").textContent = message;
+}
+
+function saveRavState() {
+    
+const mobileMapToggle = document.getElementById("mobileMapToggle");
+if (mobileMapToggle) {
+    mobileMapToggle.addEventListener("click", () => {
+        document.body.classList.toggle("mapOpen");
+        setTimeout(() => {
+            map.invalidateSize();
+        }, 250);
+    });
+}
+
+if (ravIncidentNumber) {
+        localStorage.setItem(INCIDENT_STORAGE_KEY, ravIncidentNumber);
+    } else {
+        localStorage.removeItem(INCIDENT_STORAGE_KEY);
+    }
+
+    localStorage.setItem(STATUS_STORAGE_KEY, ravStatus);
+}
+
+function getRavClass() {
+    if (ravStatus === "enroute") return "ravEnroute";
+    if (ravStatus === "onscene") return "ravOnscene";
+    if (ravStatus === "available") return "ravAvailable";
+    return "ravDispatched";
+}
+
+function getRavStatusText() {
+    if (ravStatus === "enroute") return "ENROUTE";
+    if (ravStatus === "onscene") return "ONSCENE";
+    if (ravStatus === "available") return "AVAILABLE";
+    return "DISPATCH";
+}
+
+function getRavDisplayHtml() {
+    return "<span class='ravUnitInline " + getRavClass() + "'>RAV1</span>";
+}
+
+function updateStatusButtons() {
+    document.querySelectorAll(".statusButton").forEach(button => {
+        button.classList.toggle("active", button.dataset.status === ravStatus);
+    });
+}
+
+function attachRav1() {
+    const input = document.getElementById("incidentInput");
+    const entered = input.value.trim();
+
+    if (!entered) {
+        updateRavMessage("Enter an incident number first.");
+        return;
+    }
+
+    const exists = currentCalls.some(call => call.incidentNumber === entered);
+
+    if (!exists) {
+        updateRavMessage("Incident not found in current active calls.");
+        return;
+    }
+
+    ravIncidentNumber = entered;
+    ravStatus = "dispatched";
+    saveRavState();
+    updateStatusButtons();
+    updateRavMessage("RAV1 attached to " + entered + ".");
+    renderCalls(currentCalls);
+}
+
+function clearRav1() {
+    ravIncidentNumber = "";
+    ravStatus = "dispatched";
+    document.getElementById("incidentInput").value = "";
+    saveRavState();
+    updateStatusButtons();
+    updateRavMessage("RAV1 cleared.");
+    renderCalls(currentCalls);
+}
+
+function setRavStatus(status) {
+    if (!ravIncidentNumber) {
+        updateRavMessage("Attach RAV1 to an incident first.");
+        return;
+    }
+
+    ravStatus = status;
+    saveRavState();
+    updateStatusButtons();
+    updateRavMessage("RAV1 status updated.");
+    renderCalls(currentCalls);
+}
+
+function getStatusClass(statusText) {
+    const status = (statusText || "").toLowerCase();
+    if (status.includes("route")) return "statusEnroute";
+    if (status.includes("scene")) return "statusScene";
+    return "statusOther";
+}
+
+function buildAddress(call) {
+    const block = call.block || "";
+    const address = call.address || "";
+    return (block + " " + address).trim();
+}
+
+function buildDirectionsUrl(call) {
+    const lat = call.latitude;
+    const lng = call.longitude;
+
+    if (lat && lng) {
+        return "https://www.google.com/maps/dir/?api=1&destination=" +
+            encodeURIComponent(lat + "," + lng) +
+            "&travelmode=driving";
+    }
+
+    const fullAddress = buildAddress(call) + ", " + (call.city || "") + ", CA";
+    return "https://www.google.com/maps/dir/?api=1&destination=" +
+        encodeURIComponent(fullAddress) +
+        "&travelmode=driving";
+}
+
+function sortNewestFirst(calls) {
+    return calls.sort((a, b) => {
+        const aNumber = a.incidentNumber || "";
+        const bNumber = b.incidentNumber || "";
+        return bNumber.localeCompare(aNumber);
+    });
+}
+
+function formatUnits(call) {
+    const incidentNumber = call.incidentNumber || "";
+    const isRavAttached = incidentNumber && incidentNumber === ravIncidentNumber;
+
+    let unitsHtml = "";
+    const units = (call.units || "")
+        .split(",")
+        .map(unit => unit.trim())
+        .filter(Boolean);
+
+    units.forEach(unit => {
+        unitsHtml += "<span class='unitBadge'>" + unit + "</span>";
+    });
+
+    if (isRavAttached) {
+        unitsHtml += getRavDisplayHtml();
+    }
+
+    return unitsHtml || "";
+}
+
+function createCallCard(call) {
+    const card = document.createElement("div");
+    card.className = "callCard";
+
+    const incidentNumber = call.incidentNumber || "";
+    const address = buildAddress(call);
+    const directionsUrl = buildDirectionsUrl(call);
+    const statusClass = getStatusClass(call.status);
+    const isRavAttached = incidentNumber && incidentNumber === ravIncidentNumber;
+
+    if (isRavAttached) card.classList.add("ravAttachedCard");
+
+    if (!firstLoad && incidentNumber && !knownCalls.has(incidentNumber)) {
+        card.classList.add("newCall");
+    }
+
+    if (incidentNumber) knownCalls.add(incidentNumber);
+
+    card.innerHTML = `
+        <div class="incidentLine">
+            <div class="incidentNumber">${incidentNumber}</div>
+            <div class="responseTime">${call.responseDate || ""}</div>
+        </div>
+
+        <a class="addressLink" href="${directionsUrl}" target="_blank" rel="noopener">
+            ${address || "Unknown Address"}
+        </a>
+
+        <div class="city">${call.city || ""}</div>
+
+        <div class="incidentType">${call.incidentType || "Unknown"}</div>
+
+        <div class="${statusClass}">${call.status || ""}</div>
+
+        <div class="units">${formatUnits(call)}</div>
+    `;
+
+    card.addEventListener("mouseenter", () => {
+        if (call.latitude && call.longitude) {
+            map.setView([parseFloat(call.latitude), parseFloat(call.longitude)], 14);
+        }
+    });
+
+    return card;
+}
+
+function addMapMarker(call) {
+    if (!call.latitude || !call.longitude) return;
+
+    const lat = parseFloat(call.latitude);
+    const lng = parseFloat(call.longitude);
+
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+    const address = buildAddress(call);
+    const directionsUrl = buildDirectionsUrl(call);
+    const incidentNumber = call.incidentNumber || "";
+    const isRavAttached = incidentNumber && incidentNumber === ravIncidentNumber;
+
+    const marker = L.marker([lat, lng], { icon: redFlagIcon });
+
+    marker.bindPopup(`
+        <b>${incidentNumber}</b><br>
+        ${call.incidentType || "Unknown"}<br>
+        ${address}<br>
+        ${call.city || ""}<br>
+        ${call.status || ""}<br>
+        ${formatUnits(call)}<br>
+        <br>
+        <a class="mapLink" href="${directionsUrl}" target="_blank" rel="noopener">
+            Driving directions
+        </a>
+    `);
+
+    marker.addTo(markersLayer);
+}
+
+function renderCalls(calls) {
+    const activeIncidentNumbers = new Set(
+        calls.map(call => call.incidentNumber).filter(Boolean)
+    );
+
+    if (ravIncidentNumber && !activeIncidentNumbers.has(ravIncidentNumber)) {
+        ravIncidentNumber = "";
+        ravStatus = "dispatched";
+        saveRavState();
+        updateStatusButtons();
+        updateRavMessage("RAV1 cleared because that incident is no longer active.");
+    }
+
+    const leftPanel = document.getElementById("leftPanel");
+    leftPanel.innerHTML = "";
+
+    markersLayer.clearLayers();
+
+    calls.forEach(call => {
+        leftPanel.appendChild(createCallCard(call));
+        addMapMarker(call);
+    });
+}
+
+async function loadCalls() {
+    try {
+        const response = await fetch(
+            API + "?t=" + Date.now(),
+            { cache: "no-store" }
+        );
+
+        if (!response.ok) throw new Error("HTTP Error " + response.status);
+
+        const calls = await response.json();
+
+        if (!Array.isArray(calls)) throw new Error("API did not return an array");
+
+        sortNewestFirst(calls);
+        currentCalls = calls;
+
+        renderCalls(currentCalls);
+
+        firstLoad = false;
+
+        document.getElementById("callCount").textContent = "Calls: " + calls.length;
+        document.getElementById("lastUpdate").textContent =
+            "Last Update: " + new Date().toLocaleTimeString();
+
+        document.getElementById("errorBox").style.display = "none";
+
+        if (ravIncidentNumber) {
+            document.getElementById("incidentInput").value = ravIncidentNumber;
+            updateRavMessage("RAV1 attached to " + ravIncidentNumber + ".");
+        }
+    }
+    catch (error) {
+        console.error("FireFeeds load error:", error);
+
+        document.getElementById("lastUpdate").textContent = "Connection Error";
+
+        const errorBox = document.getElementById("errorBox");
+        errorBox.style.display = "block";
+        errorBox.textContent =
+            "Unable to load FireFeeds data. If the browser console says CORS, the FireFeeds site is blocking direct browser access.";
+    }
+}
+
+document.getElementById("attachButton").addEventListener("click", attachRav1);
+document.getElementById("clearButton").addEventListener("click", clearRav1);
+
+document.getElementById("incidentInput").addEventListener("keydown", event => {
+    if (event.key === "Enter") attachRav1();
+});
+
+document.querySelectorAll(".statusButton").forEach(button => {
+    button.addEventListener("click", () => {
+        setRavStatus(button.dataset.status);
+    });
+});
+
+if (ravIncidentNumber) {
+    document.getElementById("incidentInput").value = ravIncidentNumber;
+    updateRavMessage("RAV1 attached to " + ravIncidentNumber + ".");
+}
+
+updateStatusButtons();
+loadCalls();
+setInterval(loadCalls, REFRESH_MS);
+</script>
+
+</body>
+</html>
